@@ -1,0 +1,48 @@
+{
+  "routes": [
+    {
+      "path": "/",
+      "title": "کارینو | بازار فریلنسری ایران"
+    },
+    {
+      "path": "/projects",
+      "title": "جست‌وجوی پروژه‌ها | کارینو"
+    },
+    {
+      "path": "/account",
+      "title": "ورود و ثبت‌نام | کارینو"
+    },
+    {
+      "path": "/my-projects",
+      "title": "پروژه‌های من | کارینو"
+    },
+    {
+      "path": "/my-offers",
+      "title": "پیشنهادهای من | کارینو"
+    },
+    {
+      "path": "/payment/result",
+      "title": "نتیجه پرداخت | کارینو"
+    },
+    {
+      "path": "/projects/:projectId",
+      "title": "جزئیات پروژه | کارینو"
+    },
+    {
+      "path": "/projects/:projectId/delivery",
+      "title": "تحویل پروژه | کارینو"
+    },
+    {
+      "path": "/support",
+      "title": "پشتیبانی | کارینو"
+    },
+    {
+      "path": "/admin",
+      "title": "مدیریت | کارینو"
+    },
+    {
+      "path": "/admin/support",
+      "title": "پشتیبانی مدیریت | کارینو"
+    }
+  ]
+}

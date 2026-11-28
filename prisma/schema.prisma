@@ -1,0 +1,341 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CLIENT
+  FREELANCER
+  ADMIN
+}
+enum UserStatus {
+  ACTIVE
+  PENDING
+  SUSPENDED
+}
+enum ProjectStatus {
+  DRAFT
+  OPEN
+  AWAITING_PAYMENT
+  IN_PROGRESS
+  DELIVERED
+  COMPLETED
+  CANCELLED
+  DISPUTED
+}
+enum OfferStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+enum WalletStatus {
+  ACTIVE
+  FROZEN
+}
+enum LedgerType {
+  DEPOSIT
+  WITHDRAWAL
+  ESCROW_HOLD
+  ESCROW_RELEASE
+  REFUND
+  PLATFORM_FEE
+  ADJUSTMENT
+}
+enum EscrowStatus {
+  AWAITING_PAYMENT
+  FUNDED
+  RELEASED
+  REFUNDED
+  DISPUTED
+}
+enum DeliveryStatus {
+  SUBMITTED
+  REVISION_REQUESTED
+  APPROVED
+}
+enum FileScanStatus {
+  CLEAN
+  REJECTED
+}
+enum PaymentStatus {
+  CREATED
+  INITIATED
+  PAID
+  FAILED
+  EXPIRED
+  REFUNDED
+}
+
+enum EmailVerificationPurpose {
+  REGISTER
+  LOGIN
+}
+
+model User {
+  id           String     @id @default(cuid())
+  phone        String?    @unique
+  email        String?    @unique
+  emailVerifiedAt DateTime?
+  passwordHash String
+  role         UserRole   @default(FREELANCER)
+  status       UserStatus @default(PENDING)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  profile      Profile?
+  wallet       Wallet?
+  projects     Project[]  @relation("ClientProjects")
+  offers       Offer[]
+  supportTickets SupportTicket[] @relation("TicketCreator")
+  ticketMessages TicketMessage[]
+  deliveries     DeliverySubmission[]
+  deliveryUploads DeliveryFile[]
+}
+
+model Profile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  displayName String?
+  bio         String?  @db.VarChar(2000)
+  city        String?
+  skills      Json?
+  avatarUrl   String?
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Project {
+  id              String        @id @default(cuid())
+  clientId        String
+  title           String        @db.VarChar(120)
+  description     String        @db.VarChar(10000)
+  category        String
+  budgetMinRial   BigInt
+  budgetMaxRial   BigInt
+  deadline        DateTime?
+  status          ProjectStatus @default(OPEN)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  client          User          @relation("ClientProjects", fields: [clientId], references: [id])
+  offers          Offer[]
+  escrow          Escrow?
+  supportTickets  SupportTicket[]
+  deliveries      DeliverySubmission[]
+  @@index([status, category, createdAt])
+  @@index([clientId, createdAt])
+}
+
+model Offer {
+  id            String      @id @default(cuid())
+  projectId     String
+  freelancerId String
+  priceRial     BigInt
+  deliveryDays  Int
+  coverLetter   String      @db.VarChar(3000)
+  status        OfferStatus @default(PENDING)
+  createdAt     DateTime    @default(now())
+  project       Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  freelancer   User        @relation(fields: [freelancerId], references: [id])
+  @@unique([projectId, freelancerId])
+  @@index([projectId, status])
+  escrow Escrow?
+}
+
+model Wallet {
+  id        String       @id @default(cuid())
+  userId    String       @unique
+  balanceRial BigInt     @default(0)
+  status    WalletStatus @default(ACTIVE)
+  createdAt DateTime     @default(now())
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entries   LedgerEntry[]
+}
+
+// Ledger entries are append-only. Never edit or delete a posted financial entry.
+model LedgerEntry {
+  id             String     @id @default(cuid())
+  walletId       String
+  type           LedgerType
+  amountRial     BigInt
+  reference      String
+  idempotencyKey String     @unique
+  description   String
+  createdAt      DateTime   @default(now())
+  wallet         Wallet     @relation(fields: [walletId], references: [id])
+  @@index([walletId, createdAt])
+  @@index([reference])
+}
+
+model Escrow {
+  id             String       @id @default(cuid())
+  projectId      String       @unique
+  offerId        String       @unique
+  clientId       String
+  freelancerId   String
+  amountRial     BigInt
+  platformFeeRial BigInt      @default(0)
+  status         EscrowStatus @default(AWAITING_PAYMENT)
+  provider       String?
+  providerRef    String?      @unique
+  fundedAt       DateTime?
+  releasedAt     DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  project        Project      @relation(fields: [projectId], references: [id])
+  offer          Offer        @relation(fields: [offerId], references: [id])
+  payments       PaymentIntent[]
+  @@index([clientId, status])
+  @@index([freelancerId, status])
+}
+
+model PaymentIntent {
+  id             String        @id @default(cuid())
+  escrowId       String
+  provider       String?
+  authority      String?       @unique
+  amountRial     BigInt
+  status         PaymentStatus @default(CREATED)
+  idempotencyKey String        @unique
+  paymentUrl     String?
+  expiresAt      DateTime?
+  paidAt         DateTime?
+  referenceId    String?       @unique
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  escrow         Escrow        @relation(fields: [escrowId], references: [id], onDelete: Restrict)
+  @@index([escrowId, status])
+}
+
+model PaymentEvent {
+  id          String   @id @default(cuid())
+  provider    String
+  eventId     String   @unique
+  eventType   String
+  payloadHash String
+  processedAt DateTime?
+  createdAt   DateTime @default(now())
+}
+
+
+model PhoneVerification {
+  id        String   @id @default(cuid())
+  phone     String
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  @@index([phone, createdAt])
+}
+
+model EmailVerification {
+  id        String                  @id @default(cuid())
+  email     String                  @db.VarChar(191)
+  purpose   EmailVerificationPurpose
+  codeHash  String                  @db.Char(64)
+  expiresAt DateTime
+  attempts  Int                     @default(0)
+  usedAt    DateTime?
+  createdAt DateTime                @default(now())
+  @@index([email, purpose, usedAt, expiresAt, createdAt], map: "EmailVerification_lookup_idx")
+  @@index([email, purpose, createdAt], map: "EmailVerification_rate_idx")
+}
+
+
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  actorId    String
+  action     String
+  targetType String
+  targetId   String
+  metadata   Json?
+  createdAt  DateTime @default(now())
+  @@index([actorId, createdAt])
+  @@index([targetType, targetId, createdAt])
+}
+
+
+enum TicketType {
+  QUESTION
+  DISPUTE
+  PAYMENT
+  ACCOUNT
+  OTHER
+}
+enum TicketStatus {
+  OPEN
+  WAITING_USER
+  WAITING_ADMIN
+  RESOLVED
+  CLOSED
+}
+model SupportTicket {
+  id             String       @id @default(cuid())
+  creatorId      String
+  projectId      String?
+  type           TicketType   @default(QUESTION)
+  status         TicketStatus @default(OPEN)
+  subject        String       @db.VarChar(140)
+  description    String       @db.VarChar(5000)
+  assignedAdminId String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  creator        User         @relation("TicketCreator", fields: [creatorId], references: [id])
+  project        Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  messages       TicketMessage[]
+  @@index([creatorId, updatedAt])
+  @@index([status, updatedAt])
+  @@index([projectId])
+}
+model TicketMessage {
+  id        String   @id @default(cuid())
+  ticketId  String
+  authorId  String
+  body      String   @db.VarChar(5000)
+  createdAt DateTime @default(now())
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  author    User     @relation(fields: [authorId], references: [id])
+  @@index([ticketId, createdAt])
+}
+
+
+// Delivery submissions and their private file metadata; binary bytes live outside the public web root.
+model DeliverySubmission {
+  id           String         @id @default(cuid())
+  projectId    String
+  freelancerId String
+  version      Int            @default(1)
+  message      String         @db.VarChar(8000)
+  status       DeliveryStatus @default(SUBMITTED)
+  response     String?        @db.VarChar(3000)
+  submittedAt  DateTime       @default(now())
+  reviewDeadlineAt DateTime
+  reviewedAt   DateTime?
+  files        DeliveryFile[]
+  project      Project        @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  freelancer   User           @relation(fields: [freelancerId], references: [id], onDelete: Restrict)
+  @@unique([projectId, version])
+  @@index([projectId, submittedAt])
+  @@index([freelancerId, submittedAt])
+}
+
+
+model DeliveryFile {
+  id           String         @id @default(cuid())
+  deliveryId   String
+  uploaderId   String
+  originalName String         @db.VarChar(255)
+  storageKey   String         @unique @db.VarChar(512)
+  mimeType     String         @db.VarChar(120)
+  sizeBytes    Int
+  sha256       String         @db.Char(64)
+  scanStatus   FileScanStatus @default(CLEAN)
+  createdAt    DateTime       @default(now())
+  delivery     DeliverySubmission @relation(fields: [deliveryId], references: [id], onDelete: Restrict)
+  uploader     User           @relation(fields: [uploaderId], references: [id], onDelete: Restrict)
+  @@index([deliveryId, createdAt])
+  @@index([uploaderId, createdAt])
+}
