@@ -17,19 +17,21 @@ function makeEmailBody(code: string) {
 async function sendWithGmail(to: string, code: string): Promise<void> {
   const user = process.env.SMTP_USER?.trim();
   const pass = process.env.SMTP_APP_PASSWORD?.replace(/\s/g, "");
-  if (!user || !pass || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(user)) {
+  const port = Number(process.env.SMTP_PORT || 587);
+  if (!user || !pass || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(user) || ![465, 587].includes(port)) {
     throw new Error("SMTP_EMAIL_NOT_CONFIGURED");
   }
 
   const { text, html } = makeEmailBody(code);
   const transporter = nodemailer.createTransport({
     host: "smtp.gmail.com",
-    port: 465,
-    secure: true,
+    port,
+    secure: port === 465,
+    requireTLS: port === 587,
     auth: { user, pass },
-    connectionTimeout: 10000,
-    greetingTimeout: 10000,
-    socketTimeout: 15000,
+    connectionTimeout: 15000,
+    greetingTimeout: 15000,
+    socketTimeout: 20000,
   });
   await transporter.sendMail({
     from: { name: "Karino", address: user },
