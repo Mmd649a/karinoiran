@@ -19,7 +19,22 @@ jobs:
   validate:
     name: Validate, type-check and build
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root
+          MYSQL_DATABASE: karino_ci
+          MYSQL_USER: ci
+          MYSQL_PASSWORD: ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-root"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
     env:
       DATABASE_URL: mysql://ci:ci@127.0.0.1:3306/karino_ci
       AUTH_SECRET: ci-only-secret-not-for-production-32-characters
@@ -45,6 +60,12 @@ jobs:
 
       - name: Validate Prisma schema
         run: npx prisma validate
+
+      - name: Deploy migrations to disposable MySQL
+        run: npm run db:deploy
+
+      - name: Check migration status
+        run: npm run db:status
 
       - name: Generate Prisma Client
         run: npm run db:generate
