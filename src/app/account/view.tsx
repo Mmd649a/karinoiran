@@ -9,7 +9,7 @@ type User = { id: string; email: string; phone?: string | null; role: Role | "AD
 type Profile = { displayName: string; city: string; bio: string; skills: string[] };
 type Purpose = "REGISTER" | "LOGIN";
 
-export default function AccountView({ initialMode, initialRole, returnTo }: { initialMode: "login" | "register"; initialRole: Role; returnTo?: string }) {
+export default function AccountView({ initialMode, initialRole, returnTo, googleError }: { initialMode: "login" | "register"; initialRole: Role; returnTo?: string; googleError?: string }) {
   const router = useRouter();
   const [mode, setMode] = useState(initialMode);
   const [role, setRole] = useState<Role>(initialRole);
@@ -21,7 +21,7 @@ export default function AccountView({ initialMode, initialRole, returnTo }: { in
   const [otpPurpose, setOtpPurpose] = useState<Purpose>("REGISTER");
   const [profile, setProfile] = useState<Profile>({ displayName: "", city: "", bio: "", skills: [] });
   const [skillsText, setSkillsText] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState(googleError || "");
   const [busy, setBusy] = useState(false);
   async function loadProfile() {
     const response = await fetch("/api/profile", { cache: "no-store" });
