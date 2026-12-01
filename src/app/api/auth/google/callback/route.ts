@@ -1,15 +1,15 @@
 import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import { createRemoteJWKSet, jwtVerify, SignJWT } from "jose";
 import { hash } from "bcryptjs";
 import { db } from "@/lib/db";
-import { createSession } from "@/lib/auth";
 
 const googleKeys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
 const clearCookie = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, path: "/", maxAge: 0 };
 
-function finish(req: NextRequest, path: string) {
+function finish(req: NextRequest, path: string, sessionToken?: string) {
   const response = NextResponse.redirect(new URL(path, req.nextUrl.origin));
+  if (sessionToken) response.cookies.set("karino_session", sessionToken, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 7 });
   for (const name of ["karino_google_state", "karino_google_nonce", "karino_google_role", "karino_google_next"]) response.cookies.set(name, "", clearCookie);
   return response;
 }
@@ -71,10 +71,12 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    await createSession(user.id);
+    const authSecret = process.env.AUTH_SECRET;
+    if (!authSecret || authSecret.length < 32) return fail("تنظیم امنیتی ورود کامل نیست؛ با پشتیبانی تماس بگیرید.");
+    const sessionToken = await new SignJWT({ sub: user.id }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("7d").sign(new TextEncoder().encode(authSecret));
     const requestedNext = req.cookies.get("karino_google_next")?.value || "/account";
     const next = requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\\\") ? requestedNext : "/account";
-    return finish(req, next);
+    return finish(req, next, sessionToken);
   } catch {
     return fail("ورود با گوگل ناموفق بود؛ کمی بعد دوباره تلاش کنید.");
   }
