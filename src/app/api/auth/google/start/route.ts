@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
   const role = req.nextUrl.searchParams.get("role") === "CLIENT" ? "CLIENT" : "FREELANCER";
   const requestedNext = req.nextUrl.searchParams.get("next") || "/account";
   let next = "/account";
-  if (requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\\\")) next = requestedNext;
+  if (requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\")) next = requestedNext;
 
   const baseUrl = process.env.APP_BASE_URL || process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin;
   const redirectUri = new URL("/api/auth/google/callback", baseUrl).toString();
