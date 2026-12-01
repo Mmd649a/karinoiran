@@ -1,0 +1,57 @@
+name: Karino CI
+
+on:
+  push:
+    branches:
+      - "stage-1/**"
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: karino-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate, type-check and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: mysql://ci:ci@127.0.0.1:3306/karino_ci
+      AUTH_SECRET: ci-only-secret-not-for-production-32-characters
+      APP_BASE_URL: http://localhost:3000
+      PUBLIC_SITE_URL: http://localhost:3000
+      PRIVATE_FILE_STORAGE_DIR: /tmp/karino-private-files
+      NODE_ENV: development
+      EMAIL_TEST_MODE: "true"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Audit source
+        run: npm run audit:source
+
+      - name: Validate Prisma schema
+        run: npx prisma validate
+
+      - name: Generate Prisma Client
+        run: npm run db:generate
+
+      - name: TypeScript check
+        run: npx tsc --noEmit
+
+      - name: Build Next.js
+        run: npm run build
