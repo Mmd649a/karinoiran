@@ -75,7 +75,7 @@ export async function GET(req: NextRequest) {
     if (!authSecret || authSecret.length < 32) return fail("تنظیم امنیتی ورود کامل نیست؛ با پشتیبانی تماس بگیرید.");
     const sessionToken = await new SignJWT({ sub: user.id }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("7d").sign(new TextEncoder().encode(authSecret));
     const requestedNext = req.cookies.get("karino_google_next")?.value || "/account";
-    const next = requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\\\") ? requestedNext : "/account";
+    const next = requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\") ? requestedNext : "/account";
     return finish(req, next, sessionToken);
   } catch {
     return fail("ورود با گوگل ناموفق بود؛ کمی بعد دوباره تلاش کنید.");
