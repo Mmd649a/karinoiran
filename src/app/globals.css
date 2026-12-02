@@ -106,3 +106,16 @@ a,button,input,select,textarea{-webkit-tap-highlight-color:transparent}
  .hero-search .btn,.hero-actions .btn,.popular-searches button,.how .steps article{transition:none}
  .hero-search .btn:hover,.hero-actions .btn:hover,.how .steps article:hover{transform:none}
 }
+
+
+/* Stage 14: project creation */
+.project-create-card{max-width:820px;margin:26px auto 70px;padding:clamp(18px,4vw,34px);background:#fff;border:1px solid #e8edf4;border-radius:20px;box-shadow:0 12px 38px rgba(31,50,82,.05)}
+.project-create-card .stack-form{gap:18px}
+.project-create-card .stack-form label{font-size:12px}
+.project-create-card .stack-form input,.project-create-card .stack-form textarea,.project-create-card .stack-form select{font-size:13px;min-height:48px}
+.project-create-card .stack-form textarea{min-height:160px;line-height:2}
+.project-create-card .two-fields{gap:14px}
+.project-create-note{padding:14px 16px;border:1px solid #f0dfbd;background:#fff9ed;color:#876b39;border-radius:12px;font-size:11px;line-height:2}
+.project-create-card .notice{position:static;margin:0}
+.project-create-card .btn:disabled{opacity:.65;cursor:wait;transform:none}
+@media(max-width:600px){.project-create-card{margin:18px auto 48px;padding:17px 14px;border-radius:16px}.project-create-card .two-fields{grid-template-columns:1fr}}
