@@ -6,10 +6,9 @@ import MarketplaceMenu from "../components/MarketplaceMenu";
 const categories=["طراحی وب","برنامه‌نویسی","تولید محتوا","گرافیک و طراحی","دیجیتال مارکتینگ","ترجمه","اپلیکیشن موبایل","سایر"];
 type Project={id:string;title:string;description:string;category:string;budgetMinRial:string;budgetMaxRial:string;createdAt:string};
 const toman=(rial:string)=>new Intl.NumberFormat("fa-IR").format(Math.round(Number(rial)/10));
-export default function ProjectResults({initialQuery,initialCategory}:{initialQuery:string;initialCategory:string}){
- const router=useRouter();const [query,setQuery]=useState(initialQuery);const [category,setCategory]=useState(initialCategory);const [projects,setProjects]=useState<Project[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState("");
+export default function ProjectResults({initialQuery,initialCategory,initialProjects}:{initialQuery:string;initialCategory:string;initialProjects:Project[]}){
+ const router=useRouter();const [query,setQuery]=useState(initialQuery);const [category,setCategory]=useState(initialCategory);const [projects,setProjects]=useState<Project[]>(initialProjects);const [loading,setLoading]=useState(false);const [error,setError]=useState("");
  async function load(){setLoading(true);setError("");const p=new URLSearchParams();if(query.trim())p.set("q",query.trim());if(category)p.set("category",category);try{const r=await fetch(`/api/projects?${p}`,{cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"بارگذاری پروژه‌ها موقتاً ممکن نیست.");setProjects(d.projects||[])}catch(e){setError(e instanceof Error?e.message:"ارتباط با بازار پروژه‌ها برقرار نشد.")}finally{setLoading(false)}}
- useEffect(()=>{void load()},[]);
  function applyFilters(nextCategory=category){const p=new URLSearchParams();if(query.trim())p.set("q",query.trim());if(nextCategory)p.set("category",nextCategory);router.replace(`/projects${p.size?`?${p}`:""}`);void load()}
  function submit(e:React.FormEvent){e.preventDefault();applyFilters()}
  return <main className="results-page" dir="rtl"><header className="results-top"><Link className="brand" href="/"><span className="brand-mark">ک</span><span>کارینو<small>بازار کار آزاد ایران</small></span></Link><nav><Link href="/">صفحهٔ اصلی</Link><Link href="/#how">راهنمای همکاری</Link></nav><div className="results-actions"><Link className="btn ghost small" href="/account?mode=login">ورود</Link><Link className="btn primary small" href="/account?mode=register&amp;role=CLIENT">ثبت پروژه</Link><MarketplaceMenu/></div></header>
